@@ -1,11 +1,11 @@
 name: Spot Trading Bot
 
-on:
-workflow_dispatch:
+ on:
+ workflow_dispatch:
   schedule:
     - cron: '*/15 * * * *'
 
-jobs:
+ jobs:
   run-bot:
     runs-on: ubuntu-latest
     steps:
