@@ -16,8 +16,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version:</td>
-    <td style="text-align: center; color: #DC2626; font-family: monospace; font-weight: bold;">[FAIL]</td>
-    <td>Target text <code>Hello world</code> replaced with empty string <code>""</code>. The prompt explicitly instructed: <code>Do not delete the target text</code>.</td>
+     <td style="text-align: center; color: #DC2626; font-family: monospace; font-weight: bold;">[FAIL]</td>
+     <td>Target text <code>Hello world</code> replaced with empty string <code>""</code>. The prompt explicitly instructed: <code>Do not delete the target text</code>.</td>
   </tr>
   <tr>
     <td><strong>Omission of Target Text</strong></td>
