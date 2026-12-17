@@ -5,7 +5,7 @@ on:
   schedule:
     - cron: '*/15 * * * *'
 
-jobs:
+ jobs:
     run-bot:
     runs-on: ubuntu-latest
     steps:
