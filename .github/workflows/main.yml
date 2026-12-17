@@ -8,15 +8,15 @@ run-bot:
 runs-on: ubuntu-latest
 steps:
 - name: Checkout repository
-uses: actions/checkout@v4
+- uses: actions/checkout@v4
 - name: Set up Python
-    uses: actions/setup-python@v5
-    with:
-      python-version: '3.11'
-  - name: Install dependencies
-    run: pip install -r requirements.txt
-  - name: Run Spot Bot
-    env:
+- uses: actions/setup-python@v5
+- with:
+- python-version: '3.11'
+- name: Install dependencies
+- run: pip install -r requirements.txt
+- name: Run Spot Bot
+  env:
       EXCHANGE_API_KEY: ${{ secrets.EXCHANGE_API_KEY }}
       EXCHANGE_API_SECRET: ${{ secrets.EXCHANGE_API_SECRET }}
     run: python bot.py
