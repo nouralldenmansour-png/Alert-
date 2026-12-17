@@ -6,7 +6,7 @@ on:
     - cron: '*/15 * * * *'
 
 jobs:
-   run-bot:
+    run-bot:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
