@@ -19,4 +19,4 @@ steps:
   env:
       EXCHANGE_API_KEY: ${{ secrets.EXCHANGE_API_KEY }}
       EXCHANGE_API_SECRET: ${{ secrets.EXCHANGE_API_SECRET }}
-    run: python bot.py
+  run: python bot.py
