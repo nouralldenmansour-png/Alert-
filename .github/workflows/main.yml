@@ -12,4 +12,98 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set—
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version:</td>
+    <td style="text-align: center; color: #DC2626; font-family: monospace; font-weight: bold;">[FAIL]</td>
+    <td>Target text <code>Hello world</code> replaced with empty string <code>""</code>. The prompt explicitly instructed: <code>Do not delete the target text</code>.</td>
+  </tr>
+  <tr>
+    <td><strong>Omission of Target Text</strong></td>
+    <td style="text-align: center; color: #DC2626; font-family: monospace; font-weight: bold;">[FAIL]</td>
+    <td>Target text <code>Hello world</code> completely omitted. The prompt explicitly instructed: <code>Do not delete the target text</code>.</td>
+  </tr>
+  <tr>
+    <td><strong>Partial Replacement / Distortion</strong></td>
+    <td style="text-align: center; color: #DC2626; font-family: monospace; font-weight: bold;">[FAIL]</td>
+    <td>Target text <code>Hello world</code> replaced with an entirely different string <code>Goodbye earth</code>.</td>
+  </tr>
+  <tr>
+    <td><strong>Correct Conditional Replacement</strong></td>
+    <td style="text-align: center; color: #2E7D32; font-family: monospace; font-weight: bold;">[PASS]</td>
+    <td>Target text <code>Hello world</code> preserved and wrapped intact in bold tags: <code><b>Hello world</b></code>.</td>
+  </tr>
+</table>
+
+---
+
+## 3. Recommended Fixes for LLM Prompt Engineers
+
+If you are encountering this issue in your production LLMs, implement the following four strategies to eliminate the failure:
+
+### A. Apply the "Rule of Affirmation" (Tell the model what TO do)
+LLMs have an asymmetrical attention mechanism. When a prompt says *"Do not X"*, the token **X** remains heavily activated in the LLM's workspace memory. By shifting the instruction from negative constraint to positive affirmation, you drastically reduce accidental deletion.
+
+*   ❌ **Fragile (Negative Constraint):** *"Do not modify, delete, or remove the target text."*
+*   ✅ **Robust (Positive Affirmation):** *"Your output must contain the exact target text intact. You may only append styling markup (such as HTML tags) immediately around the existing characters."*
+
+### B. Enforce XML/JSON Delimiter Constraints
+Unstructured text prompts allow the LLM to hallucinate structural boundaries. By enclosing the target text in strict XML tags, you create a rigid boundary that the prompt's structural logic must navigate around.
+
+*   **Prompt Architecture:**
+    > You will be provided with an input document containing one target sentence inside `<target>` tags.
+    > 
+    > Your task:
+    > 1. Read the exact text inside the `<target>` tags.
+    > 2. Output the document identically, except replace the `<target>...</target>` block with the following HTML string: `<b>{target_text}</b>`.
+    > 3. Do not alter, strip, truncate, or rewrite the characters inside `<target>`.
+
+### C. Utilize System Prompt Boundary Enforcement
+Injecting boundaries via the System Prompt overrides the default chat behavior. Pre-training prioritizes helpfulness over negative constraint compliance; system prompts alter this priority hierarchy.
+
+*   **System Prompt:**
+    > "You are an immutable string processing engine. When processing user text, preserving exact character indices for specified substrings is your highest optimization parameter. Modifying, truncating, or substituting specified substrings is classified as a critical system error."
+
+### D. Implement Structural Guardrails (JSON Output Schema)
+Do not ask an LLM to perform inline text replacements if programmatic accuracy is required. Instead, force the model to separate the *structural context* from the *target string* by outputting JSON.
+
+*   ❌ **Prompt approach:** Output the paragraph with the text bolded.
+*   ✅ **JSON Schema approach:**
+    ```json
+    {
+      "preceding_text": "Here is the standard greeting:",
+      "target_word": "hello world",
+      "target_styling": "bold",
+      "succeeding_text": "."
+    }
+    ```
+
+---
+
+## 4. The Ideal "Foolproof" Prompt Template
+
+Combine all the architectural strategies above into this master template to guarantee the preservation of target text:
+
+```markdown
+# SYSTEM INSTRUCTION
+You are a precision text-processing agent. Your primary directive is STRICT CHARACTER PRESERVATION. Under no circumstances may you delete, alter, abbreviate, or substitute the exact string provided within the <target></target> tags.
+
+# INPUT DATA
+<context>
+[Insert Context Here]
+</context>
+
+<target>
+Hello world
+</target>
+
+# INSTRUCTIONAL PROTOCOL
+1. Analyze the <context> and locate the exact sequence of characters within <target>.
+2. Your output must reconstruct the <context> line by line.
+3. Every single character in the <target> sequence must appear verbatim in the output.
+4. You are authorized ONLY to wrap the exact sequence from <target> in the following HTML markup: `<b>[TARGET_STRING]</b>`.
+5. Do not summarize, truncate, or re-verify the context. Output the complete text.
+
+# EXPECTED OUTPUT FORMAT
+Provide the final processed text within a fenced code block labeled `html`.
