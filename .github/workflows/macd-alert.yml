@@ -28,7 +28,7 @@ jobs:
       - name: Run check
         run: python3 monitor.py ${{ github.event.inputs.mode }}
         env:
-                  LOOP_MINUTES: "14
+          LOOP_MINUTES: "14
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SYMBOLS: "DYDXUSDT"
