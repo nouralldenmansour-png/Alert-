@@ -1,6 +1,6 @@
 {
  "AAVEUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "AAVEUSDT|1d": {
@@ -16,7 +16,7 @@
   "pos": null
  },
  "ADAUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "ADAUSDT|1d": {
@@ -32,7 +32,7 @@
   "pos": null
  },
  "AEROUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "AEROUSDT|1h": {
@@ -44,7 +44,7 @@
   "pos": null
  },
  "ALGOUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "ALGOUSDT|1d": {
@@ -60,7 +60,7 @@
   "pos": null
  },
  "ALLOUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "ALLOUSDT|1d": {
@@ -76,7 +76,7 @@
   "pos": null
  },
  "ANTBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "ANTBUSDT|1h": {
@@ -84,7 +84,7 @@
   "pos": null
  },
  "APTUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "APTUSDT|1d": {
@@ -100,7 +100,7 @@
   "pos": null
  },
  "ARBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "ARBUSDT|1d": {
@@ -116,7 +116,7 @@
   "pos": null
  },
  "ASTERUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "ASTERUSDT|1d": {
@@ -132,7 +132,7 @@
   "pos": null
  },
  "AVAXUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "AVAXUSDT|1d": {
@@ -148,7 +148,7 @@
   "pos": null
  },
  "BCHUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "BCHUSDT|1d": {
@@ -180,7 +180,7 @@
   "pos": null
  },
  "BNBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "BNBUSDT|1d": {
@@ -208,7 +208,7 @@
   "pos": null
  },
  "BTCUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "BTCUSDT|1d": {
@@ -272,7 +272,7 @@
   "pos": null
  },
  "CRCLBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "CRCLBUSDT|1h": {
@@ -284,7 +284,7 @@
   "pos": null
  },
  "CRWVBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "CRWVBUSDT|1h": {
@@ -312,7 +312,7 @@
   "pos": null
  },
  "DOGEUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "DOGEUSDT|1d": {
@@ -376,7 +376,7 @@
   "pos": null
  },
  "EDENUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "EDENUSDT|1d": {
@@ -392,7 +392,7 @@
   "pos": null
  },
  "EGLDUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "EGLDUSDT|1d": {
@@ -408,7 +408,7 @@
   "pos": null
  },
  "EIGENUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "EIGENUSDT|1d": {
@@ -424,7 +424,7 @@
   "pos": null
  },
  "ENAUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "ENAUSDT|1d": {
@@ -440,7 +440,7 @@
   "pos": null
  },
  "ETHUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "ETHUSDT|1d": {
@@ -456,7 +456,7 @@
   "pos": null
  },
  "FETUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "FETUSDT|1d": {
@@ -472,7 +472,7 @@
   "pos": null
  },
  "FFUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "FFUSDT|1d": {
@@ -487,11 +487,11 @@
    "e1": 0.05454,
    "e2": 0.05239490909944141,
    "fill2": false,
-   "hit": 0,
-   "lt": 1797682200000,
+   "hit": 1,
+   "lt": 1797684660000,
    "msg": 178,
-   "real": 0.0,
-   "stop": 0.0498208000187711,
+   "real": 1.1799179871059329,
+   "stop": 0.05454,
    "t0": 1797678000000,
    "tp": [
     0.05711410908067031,
@@ -506,7 +506,7 @@
   "pos": null
  },
  "FILUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "FILUSDT|1d": {
@@ -522,7 +522,7 @@
   "pos": null
  },
  "FLOKIUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "FLOKIUSDT|1d": {
@@ -538,7 +538,7 @@
   "pos": null
  },
  "FRAXUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "FRAXUSDT|1d": {
@@ -554,7 +554,7 @@
   "pos": null
  },
  "GALAUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "GALAUSDT|1d": {
@@ -570,7 +570,7 @@
   "pos": null
  },
  "GENIUSUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "GENIUSUSDT|1h": {
@@ -582,7 +582,7 @@
   "pos": null
  },
  "GOOGLBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "GOOGLBUSDT|1h": {
@@ -594,7 +594,7 @@
   "pos": null
  },
  "GRAMUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "GRAMUSDT|1h": {
@@ -606,7 +606,7 @@
   "pos": null
  },
  "HBARUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "HBARUSDT|1d": {
@@ -622,26 +622,8 @@
   "pos": null
  },
  "HYPEUSDT|15m": {
-  "last": 1797680700000,
-  "pos": {
-   "age": 9,
-   "atr_pct": 0.4777674268018171,
-   "e1": 66.31,
-   "e2": 65.99319241928772,
-   "fill2": false,
-   "hit": 0,
-   "lt": 1797682200000,
-   "msg": 169,
-   "real": 0.0,
-   "stop": 65.61302332243298,
-   "t0": 1797673500000,
-   "tp": [
-    66.69016909685473,
-    67.2287419840656,
-    68.03660131488192,
-    68.84446064569823
-   ]
-  }
+  "last": 1797683400000,
+  "pos": null
  },
  "HYPEUSDT|1h": {
   "last": 1797678000000,
@@ -652,7 +634,7 @@
   "pos": null
  },
  "ICPUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "ICPUSDT|1d": {
@@ -668,15 +650,15 @@
   "pos": null
  },
  "INITUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": {
-   "age": 0,
+   "age": 3,
    "atr_pct": 3.8667069588043486,
    "e1": 0.32253,
    "e2": 0.3100587100457683,
    "fill2": false,
    "hit": 0,
-   "lt": 1797682200000,
+   "lt": 1797684660000,
    "msg": 182,
    "real": 0.0,
    "stop": 0.2950931621006903,
@@ -702,7 +684,7 @@
   "pos": null
  },
  "INJUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "INJUSDT|1d": {
@@ -746,7 +728,7 @@
   "pos": null
  },
  "KORUBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "KORUBUSDT|1h": {
@@ -774,7 +756,7 @@
   "pos": null
  },
  "LINKUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "LINKUSDT|1d": {
@@ -790,7 +772,7 @@
   "pos": null
  },
  "LISTAUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "LISTAUSDT|1d": {
@@ -806,7 +788,7 @@
   "pos": null
  },
  "LTCUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "LTCUSDT|1d": {
@@ -853,26 +835,8 @@
   "pos": null
  },
  "MARSCOINUSDT|15m": {
-  "last": 1797680700000,
-  "pos": {
-   "age": 6,
-   "atr_pct": 1.4115214902189674,
-   "e1": 0.0425,
-   "e2": 0.04190010336665694,
-   "fill2": false,
-   "hit": 0,
-   "lt": 1797682200000,
-   "msg": 174,
-   "real": 0.0,
-   "stop": 0.041180227406645266,
-   "t0": 1797676200000,
-   "tp": [
-    0.04321987596001168,
-    0.044239700236694886,
-    0.045769436651719696,
-    0.047299173066744506
-   ]
-  }
+  "last": 1797683400000,
+  "pos": null
  },
  "MARSCOINUSDT|1h": {
   "last": 1797678000000,
@@ -883,7 +847,7 @@
   "pos": null
  },
  "MMTUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "MMTUSDT|1d": {
@@ -899,7 +863,7 @@
   "pos": null
  },
  "MONUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "MONUSDT|1h": {
@@ -907,7 +871,7 @@
   "pos": null
  },
  "MORPHOUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "MORPHOUSDT|1d": {
@@ -951,7 +915,7 @@
   "pos": null
  },
  "MSTRBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "MSTRBUSDT|1h": {
@@ -963,15 +927,15 @@
   "pos": null
  },
  "MUBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": {
-   "age": 6,
+   "age": 9,
    "atr_pct": 0.0956231230559512,
    "e1": 806.77,
    "e2": 805.9985413301215,
    "fill2": false,
    "hit": 1,
-   "lt": 1797682200000,
+   "lt": 1797684660000,
    "msg": 175,
    "real": 0.028686936916783035,
    "stop": 806.77,
@@ -1008,7 +972,7 @@
   "pos": null
  },
  "NBISBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "NBISBUSDT|1h": {
@@ -1020,7 +984,7 @@
   "pos": null
  },
  "NEARUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "NEARUSDT|1d": {
@@ -1036,7 +1000,7 @@
   "pos": null
  },
  "NIGHTUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "NIGHTUSDT|1d": {
@@ -1099,7 +1063,7 @@
   "pos": null
  },
  "NVDABUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "NVDABUSDT|1h": {
@@ -1111,7 +1075,7 @@
   "pos": null
  },
  "ONDOUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "ONDOUSDT|1d": {
@@ -1143,7 +1107,7 @@
   "pos": null
  },
  "OPUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "OPUSDT|1d": {
@@ -1159,7 +1123,7 @@
   "pos": null
  },
  "PAXGUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "PAXGUSDT|1d": {
@@ -1175,7 +1139,7 @@
   "pos": null
  },
  "PEPEUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "PEPEUSDT|1d": {
@@ -1223,7 +1187,7 @@
   "pos": null
  },
  "POLUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "POLUSDT|1d": {
@@ -1239,7 +1203,7 @@
   "pos": null
  },
  "PROMUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "PROMUSDT|1d": {
@@ -1255,7 +1219,7 @@
   "pos": null
  },
  "PUMPUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "PUMPUSDT|1d": {
@@ -1271,7 +1235,7 @@
   "pos": null
  },
  "QNTUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "QNTUSDT|1d": {
@@ -1287,7 +1251,7 @@
   "pos": null
  },
  "QQQBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "QQQBUSDT|1h": {
@@ -1315,7 +1279,7 @@
   "pos": null
  },
  "RENDERUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "RENDERUSDT|1d": {
@@ -1343,7 +1307,7 @@
   "pos": null
  },
  "RWUSDUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "RWUSDUSDT|1h": {
@@ -1387,7 +1351,7 @@
   "pos": null
  },
  "SHIBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "SHIBUSDT|1d": {
@@ -1430,7 +1394,7 @@
   "pos": null
  },
  "SKYUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "SKYUSDT|1d": {
@@ -1446,7 +1410,7 @@
   "pos": null
  },
  "SNDKBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "SNDKBUSDT|1h": {
@@ -1458,7 +1422,7 @@
   "pos": null
  },
  "SNXXBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "SNXXBUSDT|1h": {
@@ -1485,7 +1449,7 @@
   "pos": null
  },
  "SOLUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "SOLUSDT|1d": {
@@ -1501,7 +1465,7 @@
   "pos": null
  },
  "SOXLBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "SOXLBUSDT|1h": {
@@ -1513,7 +1477,7 @@
   "pos": null
  },
  "SOXSBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "SOXSBUSDT|1h": {
@@ -1525,7 +1489,7 @@
   "pos": null
  },
  "SPCXBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "SPCXBUSDT|1h": {
@@ -1537,15 +1501,15 @@
   "pos": null
  },
  "STRKUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": {
-   "age": 1,
+   "age": 4,
    "atr_pct": 1.6292038293844333,
    "e1": 0.04698,
    "e2": 0.04621460004095519,
    "fill2": false,
    "hit": 0,
-   "lt": 1797682200000,
+   "lt": 1797684660000,
    "msg": 181,
    "real": 0.0,
    "stop": 0.04529612009010143,
@@ -1571,7 +1535,7 @@
   "pos": null
  },
  "STXUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "STXUSDT|1d": {
@@ -1587,7 +1551,7 @@
   "pos": null
  },
  "SUIUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "SUIUSDT|1d": {
@@ -1603,7 +1567,7 @@
   "pos": null
  },
  "TAOUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "TAOUSDT|1d": {
@@ -1635,7 +1599,7 @@
   "pos": null
  },
  "TQQQBUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "TQQQBUSDT|1h": {
@@ -1647,7 +1611,7 @@
   "pos": null
  },
  "TRUMPUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "TRUMPUSDT|1d": {
@@ -1663,7 +1627,7 @@
   "pos": null
  },
  "TRXUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "TRXUSDT|1d": {
@@ -1679,7 +1643,7 @@
   "pos": null
  },
  "TSLABUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "TSLABUSDT|1h": {
@@ -1691,7 +1655,7 @@
   "pos": null
  },
  "UNIUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "UNIUSDT|1d": {
@@ -1707,7 +1671,7 @@
   "pos": null
  },
  "UUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "UUSDT|1d": {
@@ -1723,7 +1687,7 @@
   "pos": null
  },
  "VIRTUALUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "VIRTUALUSDT|1d": {
@@ -1739,7 +1703,7 @@
   "pos": null
  },
  "WBETHUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "WBETHUSDT|1d": {
@@ -1755,7 +1719,7 @@
   "pos": null
  },
  "WBTCUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "WBTCUSDT|1d": {
@@ -1771,7 +1735,7 @@
   "pos": null
  },
  "WLDUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "WLDUSDT|1d": {
@@ -1803,7 +1767,7 @@
   "pos": null
  },
  "XAUTUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "XAUTUSDT|1d": {
@@ -1819,7 +1783,7 @@
   "pos": null
  },
  "XLMUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "XLMUSDT|1d": {
@@ -1835,7 +1799,7 @@
   "pos": null
  },
  "XPLUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "XPLUSDT|1d": {
@@ -1851,7 +1815,7 @@
   "pos": null
  },
  "XRPUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "XRPUSDT|1d": {
@@ -1883,7 +1847,7 @@
   "pos": null
  },
  "ZECUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "ZECUSDT|1d": {
@@ -1899,7 +1863,7 @@
   "pos": null
  },
  "ZILUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "ZILUSDT|1d": {
@@ -1915,7 +1879,7 @@
   "pos": null
  },
  "ZROUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "ZROUSDT|1d": {
@@ -1931,7 +1895,7 @@
   "pos": null
  },
  "\u5e01\u5b89\u4eba\u751fUSDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": null
  },
  "\u5e01\u5b89\u4eba\u751fUSDT|1d": {
@@ -1947,15 +1911,15 @@
   "pos": null
  },
  "\u725b\u6765USDT|15m": {
-  "last": 1797680700000,
+  "last": 1797683400000,
   "pos": {
-   "age": 0,
+   "age": 3,
    "atr_pct": 0.9916915046378689,
    "e1": 0.03504,
    "e2": 0.03469251129677489,
    "fill2": false,
    "hit": 0,
-   "lt": 1797682200000,
+   "lt": 1797684660000,
    "msg": 183,
    "real": 0.0,
    "stop": 0.03427552485290476,
