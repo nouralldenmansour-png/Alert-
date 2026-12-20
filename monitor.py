@@ -1,32 +1,25 @@
 """
-مراقب سبوت (شراء فقط) متعدد الفريمات مع تنبيهات تيليجرام.
+مراقب سبوت (شراء فقط) لكل عملات Binance مع تنبيهات تيليجرام. ملف واحد يحوي كل شيء.
+
+الأوضاع:
+  python3 monitor.py          فحص مستمر (تنبيهات الدخول والأهداف والوقف)
+  python3 monitor.py rank     ترتيب تاريخي لأفضل العملات والفريمات
+  python3 monitor.py report   ملخص ربح وخسارة آخر 24 ساعة (محاكاة بنفس القواعد)
 
 الاستراتيجية:
-  الإشارة : تقاطع MACD صعودي + RSI < 70 + السعر فوق EMA200 + تحليل جودة (4 من 6 نقاط)
+  الإشارة : تقاطع MACD صعودي + RSI < 70 + السعر فوق EMA200 + اتجاه الإطار الأعلى + اتجاه BTC
+            + عدم وجود شمعة اندفاعية + تحليل جودة (5 من 8 نقاط: حجم، Stoch RSI/Squeeze، هيكل...)
   الدخول  : سعر الإغلاق + دخول ثانٍ معلّق أسفله بمقدار ENTRY2_ATR × ATR
   الوقف   : STOP_ATR × ATR تحت الدخول الأول، وينتقل إلى نقطة الدخول بعد الهدف 1
-  الأهداف : 4 أهداف بمضاعفات المخاطرة TARGET_R (1, 2, 3.5, 5)، يُباع ربع الصفقة عند كل هدف
+  الأهداف : 4 أهداف بمضاعفات المخاطرة TARGET_R، يُباع ربع الصفقة عند كل هدف
   خروج مبكر : تقاطع MACD هبوطي عند إغلاق الشمعة
-  حجم الدخول : POSITION_PCT % من رأس المال (2)
 المتابعة : كل رسالة هدف أو وقف أو خروج تأتي كرد (Reply) على رسالة التوصية الأصلية.
 
 نسبة النجاح = نتيجة نفس الاستراتيجية على آخر ~1000 شمعة (اختبار تاريخي)،
 وليست ضمانًا للمستقبل. الرسوم محتسبة 0.1% لكل جهة.
 
-المتغيرات البيئية:
-  TELEGRAM_TOKEN, TELEGRAM_CHAT_ID  (إلزامية)
-  halal.txt     قائمة العملات (سطر لكل عملة). إن لم يوجد يُستخدم SYMBOLS
-  كلمة ALL داخل halal.txt = كل أزواج USDT السائلة (حجم 24 ساعة >= MIN_VOLUME)
-  exclude.txt   عملات تستثنيها من ALL (سطر لكل عملة)
-  MIN_VOLUME    أقل حجم تداول يومي بالدولار (2000000) | MAX_COINS (150)
-  SYMBOLS       احتياطي، مثل: DYDXUSDT,BTCUSDT
-  MIN_SCORE     أقل عدد نقاط تحليل مطلوب من 6 لقبول الدخول (4). VOL_MULT (1.3)
-  MIN_WINRATE   حد أدنى لنسبة النجاح التاريخية لإرسال التنبيه (0 = بدون فلترة)
-  MIN_TRADES    أقل عدد صفقات تاريخية لقبول النسبة (5)
-  TIMEFRAMES    مثل: 15m,1h,4h,1d
-  TREND_FILTER  1 أو 0
-  LOOP_MINUTES  مدة بقاء التشغيل الواحد يفحص كل دقيقة (14). الصفقات المفتوحة تُتابع بشموع الدقيقة
-  POSITION_PCT (2) | ENTRY2_ATR (1.0) | STOP_ATR (2.2) | TARGET_R (1,2,3.5,5) | ENTRY_WAIT (6)
+الإعدادات: القيم في قسم "الإعدادات" أدناه، ويمكن تجاوز أي منها بمتغير بيئي بنفس الاسم.
+السرّان الإلزاميان: TELEGRAM_TOKEN و TELEGRAM_CHAT_ID.
 """
 
 import json
@@ -36,68 +29,57 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from bisect import bisect_left, bisect_right
+from concurrent.futures import ThreadPoolExecutor
 
 
 
-def load_symbols():
-    """يقرأ العملات من halal.txt (سطر لكل عملة). وإن لم يوجد يستخدم SYMBOLS."""
-    syms = []
-    try:
-        with open("halal.txt", encoding="utf-8") as f:
-            for line in f:
-                line = line.split("#")[0].replace(",", " ")
-                syms += [t.upper() for t in line.split()]
-    except FileNotFoundError:
-        pass
-    if not syms:
-        syms = [t.strip().upper() for t in os.environ.get("SYMBOLS", "DYDXUSDT").split(",") if t.strip()]
-    out = []
-    for t in syms:
-        t = t if t == "ALL" or t.endswith("USDT") else t + "USDT"
-        if t not in out:
-            out.append(t)
-    return out
+# ============================================================ الإعدادات
+def env(name, default):
+    return os.environ.get(name, default)
 
 
-def read_list(path):
-    """يقرأ ملف قائمة (سطر لكل عملة) ويعيد رموز USDT."""
-    out = []
-    try:
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                line = line.split("#")[0].replace(",", " ")
-                out += [t.upper() for t in line.split()]
-    except FileNotFoundError:
-        pass
-    return [t if t.endswith("USDT") else t + "USDT" for t in out]
+def norm(t):
+    t = t.strip().upper()
+    return t if t == "ALL" or t.endswith("USDT") else t + "USDT"
 
 
-SYMBOLS = load_symbols()
+COINS = env("COINS", "ALL")        # ALL = كل أزواج USDT السائلة، أو قائمة مثل: BTC,ETH,SOL
+EXCLUDE = env("EXCLUDE", "")       # عملات تستثنيها من ALL، مثل: XYZ,ABC
+SYMBOLS = [norm(t) for t in COINS.replace(" ", ",").split(",") if t.strip()] or ["ALL"]
+EXCLUDE_SET = {norm(t) for t in EXCLUDE.replace(" ", ",").split(",") if t.strip()}
 ALL_MODE = "ALL" in SYMBOLS
-MIN_VOLUME = float(os.environ.get("MIN_VOLUME", "2000000"))   # حجم 24 ساعة بالدولار
-MAX_COINS = int(os.environ.get("MAX_COINS", "150"))
+MIN_VOLUME = float(env("MIN_VOLUME", "2000000"))    # أقل حجم تداول يومي بالدولار لإدراج العملة
+MAX_COINS = int(env("MAX_COINS", "200"))           # أقصى عدد عملات
 STABLES = {
     "USDC", "FDUSD", "TUSD", "USDP", "DAI", "BUSD", "AEUR", "EUR", "USDE",
     "XUSD", "USD1", "BFUSD", "PYUSD", "UST", "EURI", "USDS", "RLUSD",
 }
-TIMEFRAMES = [t.strip() for t in os.environ.get("TIMEFRAMES", "15m,1h,4h,1d").split(",") if t.strip()]
-TREND_FILTER = os.environ.get("TREND_FILTER", "1") == "1"
-MIN_WINRATE = float(os.environ.get("MIN_WINRATE", "0"))   # 0 = لا فلترة
-MIN_TRADES = int(os.environ.get("MIN_TRADES", "5"))
-MIN_SCORE = int(os.environ.get("MIN_SCORE", "4"))      # من 6 نقاط تحليل (0 = بدون)
-VOL_MULT = float(os.environ.get("VOL_MULT", "1.3"))    # حجم الشمعة مقابل متوسط 20 شمعة
-POSITION_PCT = float(os.environ.get("POSITION_PCT", "2"))       # نسبة الدخول من رأس المال
-ENTRY2_ATR = float(os.environ.get("ENTRY2_ATR", "1.0"))         # بعد الدخول الأول (× ATR)
-STOP_ATR = float(os.environ.get("STOP_ATR", "2.2"))             # وقف الخسارة (× ATR)
-TARGET_R = [float(x) for x in os.environ.get("TARGET_R", "1,2,3.5,5").split(",")]
-ENTRY_WAIT = int(os.environ.get("ENTRY_WAIT", "6"))             # شموع انتظار الدخول الثاني
-LOOP_MINUTES = float(os.environ.get("LOOP_MINUTES", "0"))       # 0 = فحص واحد ثم خروج
+TIMEFRAMES = [t.strip() for t in env("TIMEFRAMES", "15m,1h,4h,1d").split(",") if t.strip()]
+TREND_FILTER = env("TREND_FILTER", "1") == "1"      # السعر فوق EMA200 إلزامي
+HTF_FILTER = env("HTF_FILTER", "1") == "1"          # اتجاه الإطار الأعلى إلزامي
+BTC_FILTER = env("BTC_FILTER", "1") == "1"          # اتجاه BTC إلزامي للعملات البديلة
+HTF_MAP = dict(x.split(":") for x in env("HTF_MAP", "15m:1h,1h:4h,4h:1d").split(",") if ":" in x)
+IMPULSE_ATR = float(env("IMPULSE_ATR", "3"))        # تجاهل شمعة أكبر من هذا × ATR
+MIN_SCORE = int(env("MIN_SCORE", "5"))              # أقل نقاط تحليل من 8 (0 = بدون)
+VOL_MULT = float(env("VOL_MULT", "1.2"))            # حجم الشمعة مقابل متوسط 20 شمعة
+MIN_WINRATE = float(env("MIN_WINRATE", "0"))        # حد أدنى لنسبة النجاح التاريخية (0 = تلقائي)
+MIN_TRADES = int(env("MIN_TRADES", "5"))            # أقل صفقات تاريخية لقبول النسبة
+POSITION_PCT = float(env("POSITION_PCT", "2"))      # نسبة الدخول من رأس المال %
+ENTRY2_ATR = float(env("ENTRY2_ATR", "1.0"))        # الدخول الثاني تحت الأول (× ATR)
+STOP_ATR = float(env("STOP_ATR", "2.2"))            # وقف الخسارة (× ATR)
+TARGET_R = [float(x) for x in env("TARGET_R", "1,2,3.5,5").split(",")]   # الأهداف بمضاعفات المخاطرة
+ENTRY_WAIT = int(env("ENTRY_WAIT", "6"))            # شموع انتظار الدخول الثاني
+LOOP_MINUTES = float(env("LOOP_MINUTES", "14"))     # مدة بقاء التشغيل يفحص كل دقيقة
+WORKERS = int(env("WORKERS", "8"))                  # طلبات متوازية لجلب البيانات
 if ALL_MODE:   # مع مئات العملات نشدد الفلتر تلقائيًا لتقليل الإشارات الضعيفة
     MIN_WINRATE = MIN_WINRATE if MIN_WINRATE > 0 else 50.0
     MIN_TRADES = max(MIN_TRADES, 8)
 FEE = 0.1          # % لكل جهة (سبوت Binance)
 WARM = 210         # شموع الإحماء (EMA200)
 STATE_FILE = "state.json"
+CHUNK = 20                       # عدد العملات في كل دفعة (للتحكم بالذاكرة)
+DAY_MS = 86_400_000
 HOSTS = ["https://data-api.binance.vision", "https://api.binance.com"]
 TF_MS = {
     "1m": 60_000, "5m": 300_000, "15m": 900_000, "30m": 1_800_000,
@@ -132,7 +114,10 @@ def get_json(url):
             raise
 
 
-def klines(symbol, tf, limit=1000):
+_PRE = {}        # نتائج جلب مسبق لدفعة العملات الحالية (تُفرَّغ بعد كل دفعة)
+
+
+def _net_klines(symbol, tf, limit=1000):
     last_err = None
     q = urllib.parse.quote(symbol)          # بعض الرموز تحوي أحرفًا غير لاتينية
     for host in HOSTS:
@@ -147,9 +132,59 @@ def klines(symbol, tf, limit=1000):
     raise FetchError(str(last_err))
 
 
+def klines(symbol, tf, limit=1000):
+    r = _PRE.get((symbol, tf, limit))
+    if r is not None:
+        if isinstance(r, Exception):
+            raise r
+        return r
+    return _net_klines(symbol, tf, limit)
+
+
+def prefetch(pairs):
+    """يجلب شموع عدة (رمز، فريم) بالتوازي ويخزّنها في _PRE."""
+    todo = [p for p in dict.fromkeys(pairs) if (p[0], p[1], 1000) not in _PRE]
+
+    def job(p):
+        try:
+            return p, _net_klines(p[0], p[1], 1000)
+        except Exception as e:
+            return p, e
+
+    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        for p, res in ex.map(job, todo):
+            _PRE[(p[0], p[1], 1000)] = res
+
+
+def prefetch_round(chunk, st, now_ms, manual, skipped):
+    """يحدد ما سيُفحص فعلًا في هذه الجولة (شمعة جديدة أغلقت) ويجلبه مسبقًا بالتوازي."""
+    ltf, htf_need = set(), set()
+    for sym in chunk:
+        if sym in skipped:
+            continue
+        for tf in TIMEFRAMES:
+            old = st.get(f"{sym}|{tf}")
+            if not (manual or not old or now_ms >= old["last"] + 2 * TF_MS[tf]):
+                continue
+            ltf.add((sym, tf))
+            h = HTF_MAP.get(tf)
+            if not h:
+                continue
+            srcs = []
+            if HTF_FILTER:
+                srcs.append(sym)
+            if BTC_FILTER and sym != "BTCUSDT":
+                srcs.append("BTCUSDT")
+            for src in srcs:
+                c = _CACHE.get((src, h))
+                if not (c and now_ms < c["next"]):
+                    htf_need.add((src, h))
+    prefetch(sorted(ltf | htf_need))
+
+
 def resolve_symbols():
-    """يوسّع كلمة ALL إلى كل أزواج USDT السائلة، ويستثني ما في exclude.txt."""
-    syms = [x for x in SYMBOLS if x != "ALL"]
+    """يوسّع كلمة ALL إلى كل أزواج USDT السائلة، ويستثني ما في EXCLUDE."""
+    syms = [x for x in SYMBOLS if x != "ALL" and x not in EXCLUDE_SET]
     if ALL_MODE:
         tick = None
         for host in HOSTS:
@@ -160,7 +195,7 @@ def resolve_symbols():
                 print(f"فشل جلب قائمة الأزواج من {host}: {e}")
         if tick is None:
             raise RuntimeError("تعذّر جلب قائمة العملات")
-        exclude = set(read_list("exclude.txt"))
+        exclude = EXCLUDE_SET
         rows = []
         for t in tick:
             sym = t["symbol"]
@@ -244,6 +279,37 @@ def atr(h, l, c, n=14):
     return out
 
 
+def sma_list(v, n):
+    out = []
+    for i in range(len(v)):
+        w = v[max(0, i - n + 1):i + 1]
+        out.append(sum(w) / len(w))
+    return out
+
+
+def stoch_rsi(r, n=14):
+    raw = [50.0] * len(r)
+    for i in range(n - 1, len(r)):
+        w = r[i - n + 1:i + 1]
+        lo, hi = min(w), max(w)
+        raw[i] = 50.0 if hi == lo else (r[i] - lo) / (hi - lo) * 100
+    k = sma_list(raw, 3)
+    return k, sma_list(k, 3)
+
+
+def squeeze(h, l, c, atr_v, n=20):
+    """ضغط: عرض بولينجر داخل قناة كيلتنر. الزخم: إغلاق مقابل منتصف المدى."""
+    on, mom = [False] * len(c), [0.0] * len(c)
+    for i in range(n - 1, len(c)):
+        win = c[i - n + 1:i + 1]
+        basis = sum(win) / n
+        sd = (sum((x - basis) ** 2 for x in win) / n) ** 0.5
+        on[i] = atr_v[i] > 0 and 2 * sd < 1.5 * atr_v[i]
+        mid = (max(h[i - n + 1:i + 1]) + min(l[i - n + 1:i + 1])) / 2
+        mom[i] = c[i] - (mid + basis) / 2
+    return on, mom
+
+
 def prepare(closed):
     c = [float(k[4]) for k in closed]
     h = [float(k[2]) for k in closed]
@@ -252,17 +318,68 @@ def prepare(closed):
     v = [float(k[5]) for k in closed]
     line = [a - b for a, b in zip(ema(c, 12), ema(c, 26))]
     sig = ema(line, 9)
+    r = rsi(c)
+    a = atr(h, l, c)
+    sk, sd = stoch_rsi(r)
+    sq, mom = squeeze(h, l, c, a)
+    n = len(c)
     return {
         "t": [k[0] for k in closed], "c": c, "h": h, "l": l, "o": o, "v": v,
         "ema20": ema(c, 20), "ema50": ema(c, 50),
-        "diff": [a - b for a, b in zip(line, sig)],
-        "rsi": rsi(c), "atr": atr(h, l, c), "ema": ema(c, 200),
+        "diff": [x - y for x, y in zip(line, sig)],
+        "rsi": r, "atr": a, "ema": ema(c, 200),
+        "sk": sk, "sd": sd, "sq": sq, "mom": mom,
+        "htf_ok": [True] * n, "btc_ok": [True] * n,
     }
+
+
+# ---- فلاتر الإطار الأعلى وBTC (تُحسب مرة لكل إطار وتُخزَّن حتى إغلاق شمعته التالية)
+_CACHE = {}
+
+
+def series(sym, tf, now_ms):
+    c = _CACHE.get((sym, tf))
+    if c and now_ms < c["next"]:
+        return c
+    data = klines(sym, tf)
+    closed = [k for k in data if k[6] < now_ms]
+    if len(closed) < 230:
+        c = {"t": None, "next": now_ms + TF_MS[tf]}
+    else:
+        d = prepare(closed)
+        flags = [d["ema50"][j] > d["ema"][j] and d["c"][j] > d["ema"][j] for j in range(len(d["c"]))]
+        c = {"t": d["t"], "flags": flags, "next": d["t"][-1] + 2 * TF_MS[tf]}
+    _CACHE[(sym, tf)] = c
+    return c
+
+
+def aligned(d, tf, src, htf, now_ms):
+    """لكل شمعة: هل كان اتجاه الإطار الأعلى (آخر شمعة أُغلقت قبلها) صاعدًا؟"""
+    c = series(src, htf, now_ms)
+    if not c["t"]:
+        return [False] * len(d["t"])
+    hm = TF_MS[htf]
+    hclose = [t + hm - 1 for t in c["t"]]
+    out = []
+    for t in d["t"]:
+        j = bisect_right(hclose, t + TF_MS[tf] - 1) - 1
+        out.append(j >= 200 and c["flags"][j])
+    return out
+
+
+def prepare_full(sym, tf, closed, now_ms):
+    d = prepare(closed)
+    htf = HTF_MAP.get(tf)
+    if htf and HTF_FILTER:
+        d["htf_ok"] = aligned(d, tf, sym, htf, now_ms)
+    if htf and BTC_FILTER and sym != "BTCUSDT":
+        d["btc_ok"] = aligned(d, tf, "BTCUSDT", htf, now_ms)
+    return d
 
 
 # ------------------------------------------------------------ الاستراتيجية
 def analysis(d, i):
-    """6 فحوصات لجودة الدخول. تعيد قائمة (نجح؟، نص)."""
+    """8 فحوصات لجودة الدخول. تعيد قائمة (نجح؟، نص)."""
     c, o, hi, lo = d["c"][i], d["o"][i], d["h"][i], d["l"][i]
     a = d["atr"][i]
     res = []
@@ -288,13 +405,26 @@ def analysis(d, i):
     rng = hi - lo
     ok = c > o and rng > 0 and (c - lo) / rng >= 0.6
     res.append((ok, "شمعة الإشارة صاعدة وقوية" if ok else "شمعة الإشارة ضعيفة"))
+
+    k, kd, kp = d["sk"][i], d["sd"][i], d["sk"][i - 1]
+    released = (any(d["sq"][i - j] for j in range(1, 7)) and not d["sq"][i]
+                and d["mom"][i] > 0 and d["mom"][i] > d["mom"][i - 1])
+    ok = released or (k > kd and k < 80 and k > kp)
+    if ok:
+        txt = "انفجار ضغط (Squeeze) بزخم صاعد" if released else f"Stoch RSI يتجه للأعلى (K={k:.0f})"
+    else:
+        txt = f"توقيت ضعيف (Stoch RSI K={k:.0f})"
+    res.append((ok, txt))
+
+    ok = min(d["l"][i - 7:i + 1]) > min(d["l"][i - 15:i - 7])
+    res.append((ok, "هيكل السوق: قيعان أعلى" if ok else "هيكل السوق: لا قيعان أعلى"))
     return res
 
 
 def analysis_text(d, i):
     res = analysis(d, i)
     lines = [("✔ " if ok else "✖ ") + t for ok, t in res]
-    return f"تحليل الدخول ({sum(1 for ok, _ in res if ok)}/6):\n" + "\n".join(lines)
+    return f"تحليل الدخول ({sum(1 for ok, _ in res if ok)}/{len(res)}):\n" + "\n".join(lines)
 
 
 def entry_at(d, i):
@@ -307,6 +437,10 @@ def entry_at(d, i):
     if TREND_FILTER and d["c"][i] <= d["ema"][i]:
         return False
     if d["atr"][i] <= 0:
+        return False
+    if not d["htf_ok"][i] or not d["btc_ok"][i]:      # اتجاه الإطار الأعلى وBTC
+        return False
+    if d["h"][i] - d["l"][i] > IMPULSE_ATR * d["atr"][i]:   # شمعة اندفاعية: دخول متأخر
         return False
     return MIN_SCORE <= 0 or sum(1 for ok, _ in analysis(d, i) if ok) >= MIN_SCORE
 
@@ -425,6 +559,17 @@ def risk_label(atr_pct):
     return "عالية جدًا"
 
 
+def filters_text(sym, tf):
+    htf = HTF_MAP.get(tf)
+    parts = []
+    if htf and HTF_FILTER:
+        parts.append(f"اتجاه {htf} صاعد")
+    if htf and BTC_FILTER and sym != "BTCUSDT":
+        parts.append(f"BTC صاعد ({htf})")
+    parts.append("لا شمعة اندفاعية")
+    return "الفلاتر الإلزامية ✔ " + " | ".join(parts)
+
+
 def entry_text(sym, tf, d, i, p, sts):
     avg = (p["e1"] + p["e2"]) / 2
     tps = "\n".join(
@@ -441,6 +586,7 @@ def entry_text(sym, tf, d, i, p, sts):
         f"أقصى خسارة عند الوقف: نحو {POSITION_PCT * abs(stop_pct) / 100:.2f}% من رأس المال\n"
         f"بعد الهدف 1: انقل الوقف إلى نقطة الدخول\n"
         f"خروج مبكر عند تقاطع MACD هبوطي\n\n"
+        f"{filters_text(sym, tf)}\n"
         f"{analysis_text(d, i)}\n"
         f"{stats_text(sts)}\n"
         f"⚠️ نتائج الماضي لا تضمن المستقبل"
@@ -476,7 +622,7 @@ def process(sym, tf, st, now_ms, manual, report):
     if len(closed) < WARM + 20:
         print(f"{sym} {tf}: بيانات غير كافية")
         return
-    d = prepare(closed)
+    d = prepare_full(sym, tf, closed, now_ms)
     last_t = d["t"][-1]
 
     if old is None or last_t - old["last"] > 10 * TF_MS[tf]:
@@ -537,23 +683,28 @@ def rank():
     rows, skipped, tested = [], [], 0
     symbols = resolve_symbols()
     now_ms = int(time.time() * 1000)
-    for sym in symbols:
-        for tf in TIMEFRAMES:
-            try:
-                data = klines(sym, tf)
-            except InvalidSymbol:
-                skipped.append(sym)
-                break
-            except Exception as e:
-                print(f"{sym} {tf}: خطأ: {e}")
-                continue
-            closed = [k for k in data if k[6] < now_ms]
-            if len(closed) < WARM + 20:
-                continue
-            tested += 1
-            s = stats(backtest(prepare(closed), len(closed) - 1))
-            if s and s["n"] >= 10:
-                rows.append((sym, tf, s))
+    for start in range(0, len(symbols), CHUNK):
+        chunk = symbols[start:start + CHUNK]
+        prefetch_round(chunk, {}, now_ms, True, [])
+        for sym in chunk:
+            for tf in TIMEFRAMES:
+                try:
+                    data = klines(sym, tf)
+                    closed = [k for k in data if k[6] < now_ms]
+                    if len(closed) < WARM + 20:
+                        continue
+                    d = prepare_full(sym, tf, closed, now_ms)
+                except InvalidSymbol:
+                    skipped.append(sym)
+                    break
+                except Exception as e:
+                    print(f"{sym} {tf}: خطأ: {e}")
+                    continue
+                tested += 1
+                s = stats(backtest(d, len(closed) - 1))
+                if s and s["n"] >= 10:
+                    rows.append((sym, tf, s))
+        _PRE.clear()
 
     good = [r for r in rows if r[2]["avg"] > 0 and r[2]["pf"] > 1]
     good.sort(key=lambda r: min(r[2]["pf"], 99), reverse=True)
@@ -570,6 +721,91 @@ def rank():
         f"رموز تم تخطيها: {', '.join(skipped) or 'لا يوجد'}\n"
         f"⚠️ اختيار الأفضل من بين عدة اختبارات يضخّم النتائج، فتوقّع أداءً أضعف مستقبلًا."
     )
+
+
+def simulate(d, end, cutoff_ms, tf_ms):
+    """يعيد (صفقات أُغلقت خلال آخر 24 ساعة، صفقة مفتوحة أو None) بمحاكاة قواعد البوت."""
+    t = d["t"]
+    start = max(WARM, bisect_left(t, cutoff_ms - 3 * DAY_MS))   # نبدأ قبل 3 أيام لالتقاط ما يمتد
+    done_trades, pos = [], None
+    for i in range(start, end + 1):
+        if pos:
+            ev, done = step(d, i, pos)
+            if done:
+                if t[i] + tf_ms - 1 >= cutoff_ms:
+                    done_trades.append({"res": trade_result(pos, ev[-1][-1])})
+                pos = None
+        if not pos and entry_at(d, i):
+            sts = stats(backtest(d, i))          # نفس فلتر نسبة النجاح الذي يطبقه البوت
+            weak = MIN_WINRATE and (not sts or sts["n"] < MIN_TRADES or sts["wr"] < MIN_WINRATE)
+            if not weak:
+                pos = levels(d, i)
+    open_trade = {"res": trade_result(pos, d["c"][end])} if pos else None
+    return done_trades, open_trade
+
+
+def report():
+    """ملخص ربح وخسارة آخر 24 ساعة (محاكاة بنفس قواعد البوت) يُرسل إلى تيليجرام."""
+    now_ms = int(time.time() * 1000)
+    cutoff = now_ms - DAY_MS
+    symbols = resolve_symbols()
+    done_trades, open_trades, tested, errors = [], [], 0, 0
+    for start in range(0, len(symbols), CHUNK):
+        chunk = symbols[start:start + CHUNK]
+        prefetch_round(chunk, {}, now_ms, True, [])
+        for sym in chunk:
+            for tf in TIMEFRAMES:
+                try:
+                    data = klines(sym, tf)
+                    closed = [k for k in data if k[6] < now_ms]
+                    if len(closed) < WARM + 20:
+                        continue
+                    d = prepare_full(sym, tf, closed, now_ms)
+                except InvalidSymbol:
+                    break
+                except Exception as e:
+                    errors += 1
+                    print(f"{sym} {tf}: تعذّر: {e}")
+                    continue
+                tested += 1
+                trades, op = simulate(d, len(closed) - 1, cutoff, TF_MS[tf])
+                for tr in trades:
+                    tr.update(sym=sym, tf=tf)
+                    done_trades.append(tr)
+                if op:
+                    op.update(sym=sym, tf=tf)
+                    open_trades.append(op)
+        _PRE.clear()
+
+    lines = ["📊 ملخص آخر 24 ساعة (محاكاة بنفس قواعد البوت)"]
+    if done_trades:
+        wins = [x for x in done_trades if x["res"] > 0]
+        total = sum(x["res"] for x in done_trades)
+        best = max(done_trades, key=lambda x: x["res"])
+        worst = min(done_trades, key=lambda x: x["res"])
+        lines += [
+            f"صفقات مغلقة: {len(done_trades)} | رابحة {len(wins)} | خاسرة {len(done_trades) - len(wins)}"
+            f" | نجاح {100 * len(wins) / len(done_trades):.0f}%",
+            f"مجموع النتائج: {total:+.2f}% | المتوسط: {total / len(done_trades):+.2f}%",
+            f"الأثر على رأس المال ({POSITION_PCT:g}% للصفقة): {total * POSITION_PCT / 100:+.2f}%",
+            f"أفضل صفقة: {pair_name(best['sym'])} {best['tf']} {best['res']:+.2f}%",
+            f"أسوأ صفقة: {pair_name(worst['sym'])} {worst['tf']} {worst['res']:+.2f}%",
+        ]
+    else:
+        lines.append("لا توجد صفقات أُغلقت خلال آخر 24 ساعة.")
+    if open_trades:
+        unreal = sum(x["res"] for x in open_trades)
+        lines.append(
+            f"صفقات مفتوحة: {len(open_trades)} | غير محققة: {unreal:+.2f}% "
+            f"(≈ {unreal * POSITION_PCT / 100:+.2f}% من رأس المال)"
+        )
+    lines += [
+        f"عدد الاختبارات: {tested}" + (f" | أخطاء جلب: {errors}" if errors else ""),
+        "⚠️ تقديري: لا يشمل الانزلاق ولا تأخر التنفيذ، ولا يعني أنك دخلت كل هذه الصفقات.",
+    ]
+    text = "\n".join(lines)
+    print(text)
+    send(text)
 
 
 def live_track(st, now_ms):
@@ -622,27 +858,31 @@ def main():
         except Exception as e:
             print(f"خطأ في المتابعة اللحظية: {e}")
             failed = True
-        for sym in symbols:
-            if sym in skipped:
-                continue
-            report, dirty = [], False
-            for tf in TIMEFRAMES:
-                try:
-                    dirty = bool(process(sym, tf, st, now_ms, manual, report)) or dirty
-                except InvalidSymbol:
-                    print(f"{sym}: رمز غير موجود في Binance سبوت، تم تخطيه")
-                    skipped.append(sym)
-                    break
-                except FetchError as e:
-                    print(f"{sym} {tf}: تعذّر جلب البيانات: {e}")
-                    fetch_errors += 1
-                except Exception as e:
-                    print(f"{sym} {tf}: خطأ: {e}")
-                    failed = True
-            if dirty:
-                save_state(st)
-            if rounds == 1:
-                reports[sym] = report
+        for start in range(0, len(symbols), CHUNK):
+            chunk = symbols[start:start + CHUNK]
+            prefetch_round(chunk, st, now_ms, manual, skipped)     # جلب متوازٍ لما سيُفحص فقط
+            for sym in chunk:
+                if sym in skipped:
+                    continue
+                rep_lines, dirty = [], False
+                for tf in TIMEFRAMES:
+                    try:
+                        dirty = bool(process(sym, tf, st, now_ms, manual, rep_lines)) or dirty
+                    except InvalidSymbol:
+                        print(f"{sym}: رمز غير موجود في Binance سبوت، تم تخطيه")
+                        skipped.append(sym)
+                        break
+                    except FetchError as e:
+                        print(f"{sym} {tf}: تعذّر جلب البيانات: {e}")
+                        fetch_errors += 1
+                    except Exception as e:
+                        print(f"{sym} {tf}: خطأ: {e}")
+                        failed = True
+                if dirty:
+                    save_state(st)
+                if rounds == 1:
+                    reports[sym] = rep_lines
+            _PRE.clear()
         if time.time() + 70 >= loop_end:
             break
         time.sleep(max(5, 60 - time.time() % 60 + 3))   # الجولة التالية بعد بداية الدقيقة التالية
@@ -670,5 +910,7 @@ def main():
 if __name__ == "__main__":
     if "rank" in sys.argv[1:]:
         rank()
+    elif "report" in sys.argv[1:]:
+        report()
     else:
         main()
