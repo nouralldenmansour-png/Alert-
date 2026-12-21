@@ -58,7 +58,7 @@ STABLES = {
 TIMEFRAMES = [t.strip() for t in env("TIMEFRAMES", "15m,1h,4h,1d").split(",") if t.strip()]
 TREND_FILTER = env("TREND_FILTER", "1") == "1"      # السعر فوق EMA200 إلزامي
 HTF_FILTER = env("HTF_FILTER", "1") == "1"          # اتجاه الإطار الأعلى إلزامي
-BTC_FILTER = env("BTC_FILTER", "1") == "1"          # اتجاه BTC إلزامي للعملات البديلة
+BTC_FILTER = env("BTC_FILTER", "0") == "1"          # اتجاه BTC إلزامي للعملات البديلة
 HTF_MAP = dict(x.split(":") for x in env("HTF_MAP", "15m:1h,1h:4h,4h:1d").split(",") if ":" in x)
 IMPULSE_ATR = float(env("IMPULSE_ATR", "3"))        # تجاهل شمعة أكبر من هذا × ATR
 MIN_SCORE = int(env("MIN_SCORE", "5"))              # أقل نقاط تحليل من 8 (0 = بدون)
