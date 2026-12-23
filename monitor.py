@@ -10,9 +10,9 @@
   الإشارة : تقاطع MACD صعودي + RSI < 70 + السعر فوق EMA200 + اتجاه الإطار الأعلى + اتجاه BTC
             + عدم وجود شمعة اندفاعية + تحليل جودة (5 من 8 نقاط: حجم، Stoch RSI/Squeeze، هيكل...)
   الدخول  : سعر الإغلاق + دخول ثانٍ معلّق أسفله بمقدار ENTRY2_ATR × ATR
-  الوقف   : STOP_ATR × ATR تحت الدخول الأول، وينتقل إلى نقطة الدخول بعد الهدف 1
+  الوقف   : STOP_ATR × ATR تحت الدخول الأول، وينتقل إلى نقطة الدخول بعد الهدف BE_AFTER (1)
   الأهداف : 4 أهداف بمضاعفات المخاطرة TARGET_R، يُباع ربع الصفقة عند كل هدف
-  خروج مبكر : تقاطع MACD هبوطي عند إغلاق الشمعة
+  خروج مبكر : تقاطع MACD هبوطي + إغلاق تحت EMA20 بعد MIN_HOLD شموع (المتغير MACD_EXIT=0 يلغيه)
 المتابعة : كل رسالة هدف أو وقف أو خروج تأتي كرد (Reply) على رسالة التوصية الأصلية.
 
 نسبة النجاح = نتيجة نفس الاستراتيجية على آخر ~1000 شمعة (اختبار تاريخي)،
@@ -70,6 +70,9 @@ ENTRY2_ATR = float(env("ENTRY2_ATR", "1.0"))        # الدخول الثاني 
 STOP_ATR = float(env("STOP_ATR", "2.2"))            # وقف الخسارة (× ATR)
 TARGET_R = [float(x) for x in env("TARGET_R", "1,2,3.5,5").split(",")]   # الأهداف بمضاعفات المخاطرة
 ENTRY_WAIT = int(env("ENTRY_WAIT", "6"))            # شموع انتظار الدخول الثاني
+BE_AFTER = int(env("BE_AFTER", "1"))                # ينتقل الوقف إلى نقطة الدخول بعد تحقق هذا الهدف (0 = لا ينتقل أبدًا)
+MACD_EXIT = env("MACD_EXIT", "1") == "1"            # خروج مبكر عند انعكاس MACD (بشروط تمنع الخروج السريع)
+MIN_HOLD = int(env("MIN_HOLD", "4"))                # لا خروج MACD قبل مرور هذا العدد من الشموع
 LOOP_MINUTES = float(env("LOOP_MINUTES", "14"))     # مدة بقاء التشغيل يفحص كل دقيقة
 WORKERS = int(env("WORKERS", "8"))                  # طلبات متوازية لجلب البيانات
 if ALL_MODE:   # مع مئات العملات نشدد الفلتر تلقائيًا لتقليل الإشارات الضعيفة
@@ -479,7 +482,7 @@ def price_events(pos, lo, hi, allow_fill2):
         pos["real"] += frac * (pos["tp"][k] / avg - 1) * 100
         pos["hit"] += 1
         ev.append(("TP", k + 1, pos["tp"][k]))
-        if pos["hit"] == 1:
+        if BE_AFTER and pos["hit"] == BE_AFTER:
             pos["stop"] = max(pos["stop"], avg)       # نقل الوقف إلى نقطة الدخول
     if pos["hit"] >= len(pos["tp"]):
         return ev + [("DONE", pos["tp"][-1])], True
@@ -495,7 +498,9 @@ def step(d, i, pos, price=True):
         ev, closed = price_events(pos, d["l"][i], d["h"][i], pos["age"] <= ENTRY_WAIT)
         if closed:
             return ev, True
-    if d["diff"][i - 1] >= 0 > d["diff"][i]:
+    # خروج MACD: تقاطع هبوطي + إغلاق تحت EMA20 + مرور حد أدنى من الشموع (لتفادي الانعكاس السريع)
+    if (MACD_EXIT and pos["age"] >= MIN_HOLD and d["diff"][i - 1] >= 0 > d["diff"][i]
+            and d["c"][i] < d["ema20"][i]):
         return ev + [("MACD", d["c"][i])], True
     return ev, False
 
@@ -570,6 +575,10 @@ def filters_text(sym, tf):
     return "الفلاتر الإلزامية ✔ " + " | ".join(parts)
 
 
+def be_line():
+    return f"بعد الهدف {BE_AFTER}: انقل الوقف إلى نقطة الدخول\n" if BE_AFTER else ""
+
+
 def entry_text(sym, tf, d, i, p, sts):
     avg = (p["e1"] + p["e2"]) / 2
     tps = "\n".join(
@@ -579,13 +588,14 @@ def entry_text(sym, tf, d, i, p, sts):
     return (
         f"🟢 {pair_name(sym)} — فريم {tf}\n"
         f"🛑 خطورة {risk_label(p['atr_pct'])} — التزم بنسبة الدخول\n\n"
-        f"الدخول: {fmt(p['e1'])} / {fmt(p['e2'])}\n"
+        f"الدخول الأول (فوري): {fmt(p['e1'])}\n"
+        f"الدخول الثاني (أمر معلّق): {fmt(p['e2'])}\n"
         f"{tps}\n"
         f"وقف الخسارة: {fmt(p['stop'])} ({stop_pct:+.1f}%)\n\n"
         f"نسبة الدخول: {POSITION_PCT:g}% من رأس المال\n"
         f"أقصى خسارة عند الوقف: نحو {POSITION_PCT * abs(stop_pct) / 100:.2f}% من رأس المال\n"
-        f"بعد الهدف 1: انقل الوقف إلى نقطة الدخول\n"
-        f"خروج مبكر عند تقاطع MACD هبوطي\n\n"
+        f"{be_line()}"
+        f"خروج مبكر: تقاطع MACD هبوطي مع إغلاق تحت EMA20 بعد {MIN_HOLD} شموع على الأقل\n\n"
         f"{filters_text(sym, tf)}\n"
         f"{analysis_text(d, i)}\n"
         f"{stats_text(sts)}\n"
@@ -600,7 +610,7 @@ def event_text(sym, tf, p, e, res=None):
         return f"📥 {name}\nوصل السعر إلى الدخول الثاني: {fmt(e[1])}"
     if kind == "TP":
         pct = (e[2] / avg_entry(p) - 1) * 100
-        note = "\nانقل وقف الخسارة إلى نقطة الدخول." if e[1] == 1 else ""
+        note = "\nانقل وقف الخسارة إلى نقطة الدخول." if BE_AFTER and e[1] == BE_AFTER else ""
         return f"🎯 {name}\nتحقق الهدف {e[1]} عند {fmt(e[2])} ({pct:+.1f}%){note}" + tail
     if kind == "SL":
         return f"🛑 {name}\nضُرب وقف الخسارة عند {fmt(e[1])}" + tail
@@ -608,7 +618,7 @@ def event_text(sym, tf, p, e, res=None):
         return f"⚪ {name}\nأُغلق الجزء المتبقي عند نقطة الدخول (الوقف المعدّل) {fmt(e[1])}" + tail
     if kind == "DONE":
         return f"✅ {name}\nتحققت كل الأهداف، الصفقة مغلقة" + tail
-    return f"🔴 {name}\nخروج مبكر: تقاطع MACD هبوطي عند {fmt(e[1])}" + tail
+    return f"🔴 {name}\nخروج مبكر: تقاطع MACD هبوطي وإغلاق تحت EMA20 عند {fmt(e[1])}" + tail
 
 
 # ------------------------------------------------------------ التشغيل
