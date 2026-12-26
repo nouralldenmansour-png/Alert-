@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "run or rank"
+        description: "run = فحص عادي | rank = ترتيب | report = ملخص 24 ساعة | audit = تدقيق صادق"
         type: choice
-        options: [run, rank]
+        options: [run, rank, report, audit]
         default: run
 
 permissions:
@@ -21,23 +21,16 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
       - name: Run check
         run: python3 monitor.py ${{ github.event.inputs.mode }}
         env:
-          LOOP_MINUTES: "14"
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          SYMBOLS: "DYDXUSDT"
-          TIMEFRAMES: "15m,1h,4h,1d"
-          TREND_FILTER: "1"
-          ATR_MULT: "1.5"
-          RR: "2"
-          MIN_WINRATE: "0"
-          MIN_TRADES: "5"
+          LOOP_MINUTES: "14"
 
       - name: Save state
         if: always()
