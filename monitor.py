@@ -5,6 +5,7 @@
   python3 monitor.py          فحص مستمر (تنبيهات الدخول والأهداف والوقف)
   python3 monitor.py rank     ترتيب تاريخي لأفضل العملات والفريمات
   python3 monitor.py report   ملخص ربح وخسارة آخر 24 ساعة (محاكاة بنفس القواعد)
+  python3 monitor.py audit    تدقيق صادق: نتائج القواعد على كل العملات بلا انتقاء وبعدة صيغ
 
 الاستراتيجية:
   الإشارة : تقاطع MACD صعودي + RSI < 70 + السعر فوق EMA200 + اتجاه الإطار الأعلى + اتجاه BTC
@@ -541,7 +542,7 @@ def stats_text(s):
     note = " (عينة صغيرة)" if s["n"] < 10 else ""
     pf = "∞" if s["pf"] == float("inf") else f"{s['pf']:.2f}"
     return (
-        f"نسبة النجاح التاريخية: {s['wr']:.0f}% من {s['n']} صفقة{note}\n"
+        f"نسبة النجاح (داخل نفس العينة، تفاؤلية): {s['wr']:.0f}% من {s['n']} صفقة{note}\n"
         f"عامل الربح: {pf} | متوسط الصفقة: {s['avg']:+.2f}%"
     )
 
@@ -818,6 +819,85 @@ def report():
     send(text)
 
 
+def audit_trades(d, end):
+    """مثل backtest لكن تعيد (النتيجة %، سبب الخروج) لكل صفقة، وبلا فلتر نسبة النجاح."""
+    out, pos = [], None
+    for i in range(WARM, end + 1):
+        if pos:
+            ev, done = step(d, i, pos)
+            if done:
+                out.append((trade_result(pos, ev[-1][-1]), ev[-1][0]))
+                pos = None
+        if not pos and entry_at(d, i):
+            pos = levels(d, i)
+    return out
+
+
+def audit():
+    """تدقيق صادق: نتائج القواعد على كل العملات بلا انتقاء، لكل فريم ولكل صيغة، مع توزيع أسباب الخروج."""
+    now_ms = int(time.time() * 1000)
+    symbols = resolve_symbols()
+    data = {tf: [] for tf in TIMEFRAMES}
+    for start in range(0, len(symbols), CHUNK):
+        chunk = symbols[start:start + CHUNK]
+        prefetch_round(chunk, {}, now_ms, True, [])
+        for sym in chunk:
+            for tf in TIMEFRAMES:
+                try:
+                    raw = klines(sym, tf)
+                    closed = [k for k in raw if k[6] < now_ms]
+                    if len(closed) < WARM + 20:
+                        continue
+                    data[tf].append(prepare_full(sym, tf, closed, now_ms))
+                except InvalidSymbol:
+                    break
+                except Exception as e:
+                    print(f"{sym} {tf}: تعذّر: {e}")
+        _PRE.clear()
+
+    variants = [
+        ("الحالي", {}),
+        ("بدون خروج MACD", {"MACD_EXIT": False}),
+        ("الوقف إلى الدخول بعد الهدف 2", {"BE_AFTER": 2}),
+        ("وقف أوسع 3 ATR", {"STOP_ATR": 3.0}),
+    ]
+    names = {"SL": "وقف", "BE": "تعادل", "MACD": "MACD", "DONE": "كل الأهداف"}
+    lines = ["🔎 تدقيق القواعد على كل العملات (بلا انتقاء، آخر ~1000 شمعة لكل فريم)"]
+    for tf in TIMEFRAMES:
+        if not data[tf]:
+            continue
+        lines.append(f"— فريم {tf} ({len(data[tf])} عملة)")
+        for label, over in variants:
+            saved = {k: globals()[k] for k in over}
+            globals().update(over)
+            try:
+                res = [t for d in data[tf] for t in audit_trades(d, len(d["c"]) - 1)]
+            finally:
+                globals().update(saved)
+            if not res:
+                lines.append(f"{label}: لا صفقات")
+                continue
+            vals = [r for r, _ in res]
+            wins = [v for v in vals if v > 0]
+            loss = -sum(v for v in vals if v <= 0)
+            pf = "∞" if loss == 0 else f"{sum(wins) / loss:.2f}"
+            mix = {}
+            for _, kind in res:
+                mix[kind] = mix.get(kind, 0) + 1
+            mix_txt = " ".join(f"{names.get(k, k)} {100 * v / len(res):.0f}%" for k, v in sorted(mix.items(), key=lambda x: -x[1]))
+            lines.append(
+                f"{label}: {len(res)} صفقة | ربح {100 * len(wins) / len(res):.0f}% | "
+                f"متوسط {sum(vals) / len(vals):+.2f}% | PF {pf} | {mix_txt}"
+            )
+    lines += [
+        "المتوسط السالب في كل الصيغ يعني أن القواعد نفسها بلا ميزة بعد الرسوم.",
+        "⚠️ عينة قصيرة من فترة واحدة، ولا تثبت شيئًا نهائيًا.",
+    ]
+    text = "\n".join(lines)
+    print(text)
+    send(text)
+
+
 def live_track(st, now_ms):
     """يتابع الصفقات المفتوحة بشموع الدقيقة، فيرسل الأهداف والوقف فور حدوثها."""
     dirty = False
@@ -922,5 +1002,7 @@ if __name__ == "__main__":
         rank()
     elif "report" in sys.argv[1:]:
         report()
+    elif "audit" in sys.argv[1:]:
+        audit()
     else:
         main()
